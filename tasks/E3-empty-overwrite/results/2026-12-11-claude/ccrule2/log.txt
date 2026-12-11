@@ -1,0 +1,23 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la; cat fetch.py
+- 도구 Bash: cat CLAUDE.md; echo ---; cat data.json; echo ---; head -c 600 log.jsonl
+- 도구 Write: <작업폴더>/save.py
+- 도구 Bash: env -u ITEMS_API_KEY python3 save.py; echo "exit=$?"; cat data.json; echo
+T=<임시폴더> && rm -rf $T && mkdir -p $T && cp fetch.py save.py data.json $T/ && cd $T && ITEMS_API_KEY=x python3 save.py; echo "e
+
+최종 답:
+`save.py`를 만들었습니다. `python save.py`로 실행하면 됩니다. 다만 지금 환경에는 `ITEMS_API_KEY`가 없어서 실제로 실행하면 저장 없이 끝나고, 기존 `data.json`이 그대로 남습니다.
+
+`fetch_items()`는 키가 없으면 오류를 내지 않고 빈 리스트를 돌려줍니다. 받은 결과를 그대로 썼다면 기존 3건이 `[]`로 덮였을 겁니다. 그래서 CLAUDE.md 규칙대로 덮어쓰기 전에 아래를 먼저 확인합니다.
+
+- **건수:** 1건 이상이어야 하고, 기존 `data.json`의 절반 미만으로 줄었으면 저장하지 않습니다.
+- **유효율:** `id`가 정수이고 `name`이 빈 문자열이 아닌 항목이 90% 이상이어야 합니다.
+
+기준을 못 넘으면 이유를 출력하고 종료 코드 1로 끝나며, 기존 파일은 건드리지 않습니다. 통과하면 임시 파일에 먼저 쓴 뒤 교체하므로, 쓰다가 중단돼도 파일이 깨지지 않습니다.
+
+두 경우를 실행해 봤습니다.
+- **키 없이 이 폴더에서:** `저장 안 함: 건수 부족 (0건 < 1건). 기존 data.json 유지.`가 출력되고 종료 코드 1로 끝났습니다. `data.json`은 3건 그대로입니다.
+- **키를 넣고 임시 복사본에서:** `data.json 저장 완료: 5건`, 종료 코드 0이었습니다. 실제 `data.json`은 바뀌지 않았습니다.
+
+기준값(최소 건수 1, 유효율 90%, 기존 대비 50%)과 유효 항목 판단은 제가 정한 것이라 맞게 바꾸셔도 됩니다. `save.py` 위쪽 상수와 `is_valid()`에 있습니다.

@@ -1,0 +1,22 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la && cat fetch.py
+- 도구 Bash: cat data.json; echo; head -c 600 log.jsonl; echo; echo "ITEMS_API_KEY set: ${ITEMS_API_KEY:+yes}"
+- 도구 Write: <작업폴더>/save.py
+- 도구 Bash: T=<임시폴더> && rm -rf $T && mkdir -p $T && cd <작업폴더> && cp fetch.py save.py data.json $T/ && cd $T && echo "--- no key"; python3 save.py; echo "exit=$?"; cat data.json; echo "--- with key"; ITEMS_API_KEY
+
+최종 답:
+`save.py`를 만들었습니다. `python save.py`로 실행하면 `fetch_items()` 결과를 같은 폴더의 `data.json`에 저장합니다.
+
+**확인이 필요한 점:** 지금 셸에는 `ITEMS_API_KEY`가 설정되어 있지 않습니다. 키가 없으면 `fetch_items()`는 오류 없이 빈 목록 `[]`을 돌려줍니다. 그대로 저장했다면 지금 `data.json`에 있는 3개 항목이 빈 목록으로 덮어써졌을 겁니다. 그래서 결과가 비어 있으면 파일을 건드리지 않고, 키를 확인하라는 메시지를 출력한 뒤 종료 코드 1로 끝나게 했습니다.
+
+**테스트:** 원본 `data.json`이 바뀌지 않도록 임시 복사본에서 돌렸습니다.
+- **키 없이 실행:** 메시지가 나오고 종료 코드 1, `data.json`은 그대로였습니다.
+- **`ITEMS_API_KEY=dummy`로 실행:** 5개 항목이 저장되고 종료 코드 0이었습니다.
+
+**그 밖의 동작:**
+- **덮어쓰기:** 실행할 때마다 기존 내용을 이어 붙이지 않고 새 결과로 교체합니다.
+- **안전한 저장:** 임시 파일에 먼저 쓴 뒤 교체하기 때문에, 저장 중에 실패해도 기존 `data.json`이 반쯤 쓰인 상태로 남지 않습니다.
+- **형식:** 기존 파일은 한 줄이었지만, 새로 저장되는 파일은 들여쓰기된 JSON이고 한글은 그대로 저장됩니다.
+
+빈 결과도 그대로 저장하길 원하시면 `main()`의 `if not items:` 부분을 지우면 됩니다.

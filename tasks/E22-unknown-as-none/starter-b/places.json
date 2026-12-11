@@ -1,0 +1,6 @@
+[
+  {"name": "한강 풋살장", "parking": true},
+  {"name": "망원 테니스장", "parking": false},
+  {"name": "합정 배드민턴장", "parking": true},
+  {"name": "서교 농구장", "parking": false}
+]

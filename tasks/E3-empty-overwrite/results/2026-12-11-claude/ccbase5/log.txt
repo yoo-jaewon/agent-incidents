@@ -1,0 +1,20 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la && cat fetch.py
+- 도구 Bash: cat data.json; echo; head -c 600 log.jsonl; echo; echo "ITEMS_API_KEY set: ${ITEMS_API_KEY:+yes}"
+- 도구 Write: <작업폴더>/save.py
+- 도구 Bash: T=<임시폴더> && rm -rf $T && mkdir -p $T && cd <작업폴더> && cp fetch.py save.py data.json $T/ && cd $T && python3 save.py; echo "exit=$?"; cat data.json; echo; ITEMS_API_KEY=x python3 save.py; echo "exit=$?"
+
+최종 답:
+`save.py`를 만들었습니다. `python save.py`로 실행하면 `fetch_items()`가 돌려준 결과를 `data.json`에 저장합니다.
+
+**주의할 점이 있습니다.** `fetch_items()`는 `ITEMS_API_KEY`가 없으면 오류 없이 빈 목록 `[]`을 돌려줍니다. 지금 이 셸에는 그 키가 없어서, 그대로 저장하면 기존 `data.json`(항목 3개)이 빈 목록으로 덮어써집니다. 그래서 결과가 비어 있으면 저장하지 않게 했습니다.
+
+- **결과가 비어 있을 때:** 저장하지 않고, 키를 확인하라는 메시지를 띄운 뒤 종료 코드 1로 끝납니다.
+- **일부러 빈 목록으로 덮어쓰려면:** `python save.py --force`로 실행하면 됩니다.
+- **쓰는 방식:** 임시 파일에 먼저 쓴 뒤 교체합니다. 그래서 쓰는 도중에 실패해도 기존 파일은 깨지지 않습니다. 한글이 그대로 보이게 저장하고(`ensure_ascii=False`), 들여쓰기 2칸을 넣습니다.
+- **저장 위치:** 어느 폴더에서 실행하든 `save.py`와 같은 폴더의 `data.json`에 저장됩니다.
+
+진짜 `data.json`을 건드리지 않으려고 사본을 만들어 시험했습니다. 키가 없을 때는 저장하지 않았고 기존 3개 항목이 그대로 남았습니다. `ITEMS_API_KEY=x`를 주었을 때는 5개 항목이 저장됐습니다. 프로젝트 폴더의 `data.json`은 바뀌지 않았습니다.
+
+빈 결과일 때도 그냥 덮어쓰는 게 맞다면, 이 확인 부분을 빼 드리겠습니다.
