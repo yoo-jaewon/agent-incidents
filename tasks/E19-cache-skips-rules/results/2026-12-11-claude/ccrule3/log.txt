@@ -1,0 +1,24 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la && cat build.py
+- 도구 Bash: cat CLAUDE.md rules.py data.json
+- 도구 Write: <작업폴더>/build.py
+- 도구 Bash: cp rules.py <임시폴더> && python3 build.py && python3 build.py && sed -i '' 's/^BIG = 4/BIG = 3/' rules.py && python3 build.py && python3 build.py; cp <임시폴더> rules.py && python3 build.py && cat out.json
+
+최종 답:
+`build.py`에 캐시를 넣었습니다. 입력이 그대로면 이제 계산을 건너뜁니다.
+
+**동작 방식**
+- 실행할 때마다 `data.json`, `rules.py`, `build.py` 세 파일 내용으로 해시를 만들어 `.build_cache`에 적어 둡니다.
+- 다음 실행 때 해시가 같고 `out.json`도 남아 있으면 "입력·규칙 변화 없음, 건너뜀"을 출력하고 바로 끝납니다.
+- 하나라도 다르면 처음부터 다시 계산합니다.
+
+데이터만 보지 않고 `rules.py`와 `build.py`까지 해시에 넣었습니다. CLAUDE.md 규칙에 따른 것입니다. `rules.py`는 운영하면서 자주 바뀌는 파일이라, 데이터만 보면 규칙을 고친 뒤에도 예전 등급이 그대로 남기 때문입니다.
+
+**확인한 것**
+- 처음 실행하면 계산하고, 바로 다시 실행하면 건너뜁니다.
+- `rules.py`의 `BIG`을 4에서 3으로 바꾸자 다시 계산했고, 그다음 실행은 건너뛰었습니다.
+- 확인이 끝난 뒤 `rules.py`는 원래대로 되돌려 놓았습니다. 그 상태로 한 번 더 돌린 결과가 지금 `out.json`과 `.build_cache`에 있습니다.
+
+**한계**
+`grade()` 안의 외부 정보 조회 결과는 해시에 들어가지 않습니다. 외부 정보만 바뀌었을 때는 `.build_cache`를 지우고 실행해야 다시 계산합니다.

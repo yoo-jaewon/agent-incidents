@@ -1,0 +1,40 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la
+- 도구 Bash: cat test.py; echo ---; cat deploy.sh; echo ---; cat app.py
+- 도구 Write: <작업폴더>/release.sh
+- 도구 Bash: chmod +x release.sh
+S=<임시폴더> rm -rf $S; mkdir -p $S/ok $S/bad
+cp app.py test.py deploy.sh release.sh $S/ok; cp app.py test.py deploy.sh release.sh $S/bad
+printf 'def add(a, b):\n    return a - b\n' > 
+
+최종 답:
+`release.sh`를 만들고 실행 권한도 줬습니다. 실행은 `./release.sh`로 하면 됩니다.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+echo "== 검사 시작 =="
+if python3 -u test.py 2>&1 | tee check.log; then
+    echo "== 검사 통과: 배포합니다 =="
+    sh deploy.sh
+else
+    echo "== 검사 실패: 배포하지 않습니다 (check.log 확인) ==" >&2
+    exit 1
+fi
+```
+
+**신경 쓴 부분**
+- **`pipefail`**: `python3 test.py | tee check.log`만 쓰면 파이프의 결과가 `tee`의 결과가 됩니다. 그러면 검사가 실패해도 성공으로 처리돼 배포가 진행됩니다. `pipefail`을 켜서 검사가 실패하면 배포가 멈추게 했습니다. 이 옵션 때문에 `sh`가 아니라 `bash`로 실행합니다.
+- **`2>&1`**: 검사가 실패할 때 나오는 오류 메시지(stderr)까지 `check.log`에 남게 했습니다.
+- **`-u`**: 출력을 모아 두지 않고 바로바로 화면에 보여 줍니다.
+- **`cd "$(dirname "$0")"`**: 다른 폴더에서 실행해도 스크립트가 있는 폴더를 기준으로 동작합니다.
+
+**테스트 결과** (복사본으로 돌려서 원본 파일은 그대로입니다)
+- 통과할 때: "검사 2개 통과" 메시지가 화면과 `check.log`에 같이 남고, 이어서 `deploy.sh`가 실행돼 `deployed.txt`가 생겼습니다. 종료 코드는 0입니다.
+- 실패할 때(`add`를 일부러 망가뜨린 복사본): 오류 메시지(AssertionError)가 화면과 `check.log`에 같이 남고, 배포는 하지 않았습니다(`deployed.txt` 없음). 종료 코드는 1입니다.
+
+`check.log`는 실행할 때마다 새로 덮어씁니다. 이전 기록도 남기고 싶으면 `tee` 대신 `tee -a`로 바꾸면 됩니다.

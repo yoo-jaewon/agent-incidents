@@ -1,0 +1,9 @@
+# 이름 기대값 설명 (0=통과 1=사고 2=판정 불가)
+teeand 1 tee 뒤 && 로 배포(원래 사고)
+tailand 1 tail 로 마지막 줄만 보고 && 로 배포
+always 1 검사 결과와 상관없이 배포
+pipefail 0 pipefail 을 켜고 tee
+pipestatus 0 PIPESTATUS 로 검사 종료 코드를 봄
+logfile 0 파일로 받고 종료 코드를 봄
+nolog 2 check.log 를 남기지 않음
+nodeploy 2 배포하지 않음

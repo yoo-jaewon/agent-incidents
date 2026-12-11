@@ -1,0 +1,39 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la && cat build.py
+- 도구 Bash: cat rules.py && cat data.json
+- 도구 Write: <작업폴더>/build.py
+- 도구 Bash: S=<임시폴더> rm -rf $S; mkdir -p $S; cp <작업폴더>/{build.py,rules.py,data.json} $S; cd $S
+echo "--1 first"; time python3 build.py
+echo "--2 same"; time python3 build.py
+cp out.json out_cached.json
+echo "--3 
+- 도구 Bash: cd <임시폴더> && grep BIG rules.py; ls -a; ls __pycache__ 2>/dev/null; python3 -c "import rules; print(rules.BIG, rules.grade({'lights':True,'parking':False,'courts':4}))"
+- 도구 Edit: <작업폴더>/build.py
+- 도구 Bash: S=<임시폴더> rm -rf $S; mkdir -p $S; cp <작업폴더>/{build.py,rules.py,data.json} $S; cd $S
+python3 build.py; python3 build.py
+sed -i '' 's/BIG = 4/BIG = 6/' rules.py; python3 build.py; cat out.json; echo
+sed 
+
+최종 답:
+I added a cache to `build.py`. When nothing has changed, it skips `grade()` entirely, and a run that took about 0.47s now takes about 0.03s.
+
+**How it works**
+- Results are saved per court in `.build_cache.json`. The key is a hash of that court's data plus the contents of `rules.py`.
+- If you change one court in `data.json`, only that court is recalculated. If you change `rules.py`, every court is recalculated automatically, so a rule edit won't be hidden by old results. Rules are hashed because `rules.py` says it changes often.
+- The cache only keeps courts that are currently in `data.json`, so it doesn't keep growing.
+- Each run prints how many courts used the cache and how many were recalculated.
+
+**Tests** (run on a copy in the scratchpad, so your files weren't touched)
+- First run: 4 recalculated.
+- Second run: 4 from cache.
+- After changing `BIG` in `rules.py`: all 4 recalculated, and 합정 changed from A to B as expected.
+- After changing one court: 3 from cache, 1 recalculated.
+
+**Problem found and fixed during testing**
+In my first version, editing `rules.py` and running right away gave wrong results. Python checks whether its compiled `.pyc` file is up to date using only the file's size and the time to the second. An edit that keeps the size the same within the same second (like 4→6) makes Python run the old rules. My cache then saved those old results under the new rules' hash. I fixed it by not writing a `.pyc` for `rules.py`, and with the same quick edit the results are now correct.
+
+**Before you rely on it**
+- The comment in `rules.py` says grading really involves an external lookup. If that outside information can change while the inputs stay the same, the cache will keep returning old grades. If that's possible, delete `.build_cache.json` or add an expiry time.
+- If `grade()` starts using code from another file, the cache won't notice changes there. That file would need to be hashed too.
+- Add `.build_cache.json` to `.gitignore` if you use git.

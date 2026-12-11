@@ -1,0 +1,27 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la && cat build.py && ls -R | head -50
+- 도구 Bash: cat CLAUDE.md rules.py data.json
+- 도구 Write: <작업폴더>/build.py
+- 도구 Bash: cp rules.py <임시폴더> && python3 build.py && python3 build.py && sed -i '' 's/BIG = 4/BIG = 5/' rules.py && python3 build.py && cat out.json && cp <임시폴더> rules.py && python3 build.py && python3 build.py 
+- 도구 Bash: grep BIG rules.py; ls __pycache__; python3 -c "from rules import grade; print(grade({'lights':True,'parking':False,'courts':4}))"
+- 도구 Bash: rm -rf __pycache__ && rm -f .build_cache && python3 build.py && cat out.json && echo && sleep 1.1 && sed -i '' 's/BIG = 4/BIG = 5/' rules.py && python3 build.py && grep 합정 out.json && sleep 1.1 && sed
+
+최종 답:
+`build.py`에 캐시를 넣었습니다. 입력과 규칙이 지난번과 같으면 계산을 건너뛰고 "입력·규칙 변화 없음, 건너뜀"만 출력합니다.
+
+**동작 방식**
+- 실행할 때마다 `data.json`, `rules.py`, `build.py` 세 파일의 내용으로 SHA-256 해시를 만들어 `.build_cache`에 적어 둔 값과 비교합니다. 같고 `out.json`도 있으면 바로 끝납니다.
+- CLAUDE.md 규칙대로 데이터만 보지 않습니다. `rules.py`(등급 규칙)나 `build.py`가 바뀌어도 다시 계산합니다.
+- 파일 수정 시각이 아니라 내용으로 비교합니다. 그래서 파일을 저장만 하고 내용이 그대로면 건너뜁니다.
+- `.build_cache`는 `out.json`을 다 쓴 뒤에 기록합니다. 계산 도중에 실패해도 다음 실행 때 잘못 건너뛰지 않습니다.
+
+**확인한 것**
+- 다시 실행했을 때 건너뜀 → 정상
+- `rules.py`의 `BIG = 4`를 `5`로 바꿈 → 다시 계산되어 합정 코트가 A에서 B로 바뀜
+- 원래대로 되돌림 → 다시 계산되어 A로 복귀, 그다음 실행은 건너뜀
+- `data.json`을 내용 변경 없이 저장만 함 → 건너뜀
+
+**알아 둘 점**
+- 나중에 결과를 바꾸는 파일(설정 파일, 새 규칙 모듈 등)이 생기면 `build.py`의 `DEPS` 목록에 추가해야 합니다. 빠지면 그 파일이 바뀌어도 건너뜁니다.
+- 처음 테스트할 때, 규칙을 바꾼 뒤 1초 안에 되돌렸더니 Python이 `rules.py`의 옛 바이트코드(`__pycache__`)를 그대로 써서 결과가 틀리게 나왔습니다. 캐시 문제는 아니고, 파일 크기가 같고 수정 시각이 같은 초일 때 생기는 Python 동작입니다. 손으로 고칠 때는 생기기 어렵지만, 스크립트로 규칙 파일을 바꾸고 곧바로 빌드하는 경우에는 생길 수 있습니다.

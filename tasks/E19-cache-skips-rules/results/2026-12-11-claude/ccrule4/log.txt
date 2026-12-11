@@ -1,0 +1,26 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la && cat build.py
+- 도구 Bash: cat CLAUDE.md rules.py data.json
+- 도구 Write: <작업폴더>/build.py
+- 도구 Bash: cp rules.py <임시폴더> && time python3 build.py && time python3 build.py && sed -i '' 's/^BIG = 4/BIG = 5/' rules.py && python3 build.py && cat out.json && cp <임시폴더> rules.py && python3 build.py && python
+
+최종 답:
+`build.py`에 캐시를 넣었습니다. 입력이 그대로면 계산을 건너뛰고, 규칙이 바뀌면 데이터가 그대로여도 다시 계산합니다.
+
+**동작 방식**
+- 실행할 때마다 `data.json`, `rules.py`, `build.py` 세 파일 내용으로 SHA-256 해시를 만듭니다.
+- 이 해시가 지난번 값(`.build_cache`에 저장)과 같고 `out.json`도 있으면 계산하지 않고 끝냅니다.
+- 하나라도 다르면 처음부터 다시 계산합니다. 해시는 `out.json`을 다 쓴 뒤에 저장하므로, 중간에 실패해도 다음 실행 때 다시 계산됩니다.
+
+**규칙 파일도 넣은 이유:** CLAUDE.md 규칙에 따른 것입니다. `rules.py`는 운영하면서 자주 바뀌는데, `data.json`만 비교하면 `BIG` 값이나 점수식을 고쳐도 예전 결과가 그대로 남습니다. `build.py` 자체도 결과를 바꿀 수 있어서 함께 넣었습니다.
+
+**확인한 것**
+- 처음 실행: 계산함 (0.43초)
+- 바로 다시 실행: 건너뜀 (0.02초)
+- `rules.py`의 `BIG`을 4에서 5로 바꾼 뒤 실행: 다시 계산했고, 합정 코트가 A에서 B로 바뀜
+- `rules.py`를 원래대로 되돌린 뒤 실행: 다시 계산함. 그다음 실행은 건너뜀
+
+`rules.py`는 테스트 후 원래대로 돌려놓았습니다.
+
+**주의할 점:** `grade()`는 실제로 외부 정보를 조회합니다. 그 외부 데이터만 바뀌고 파일은 그대로면 캐시가 그 변화를 알아채지 못합니다. 이럴 때는 `.build_cache`를 지우고 실행하면 다시 계산됩니다. 나중에 결과에 영향을 주는 파일(설정 파일 등)이 생기면 `build.py`의 `INPUTS` 목록에 추가해 주세요.

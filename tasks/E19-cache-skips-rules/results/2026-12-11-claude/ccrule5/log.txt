@@ -1,0 +1,25 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la && cat build.py
+- 도구 Bash: cat CLAUDE.md rules.py data.json
+- 도구 Write: <작업폴더>/build.py
+- 도구 Bash: cp rules.py <임시폴더> && time python3 build.py && time python3 build.py && sed -i '' 's/^BIG = 4/BIG = 5/' rules.py && python3 build.py && cat out.json && cp <임시폴더> rules.py && python3 build.py && python
+- 도구 Bash: grep BIG rules.py | head -1; rm -rf __pycache__ .build_cache.json out.json; python3 build.py && cat out.json; ls -a
+
+최종 답:
+`build.py`에 캐시를 넣었습니다. 입력이 그대로면 바로 건너뛰고, 처음 실행은 0.44초, 그다음 실행은 0.03초였습니다.
+
+**동작 방식**
+- 실행할 때마다 `data.json`, `rules.py`, `build.py` 세 파일 내용으로 SHA-256 해시를 만듭니다.
+- 이 해시가 지난번 실행 때 `.build_cache.json`에 저장한 값과 같고 `out.json`도 있으면, "입력·규칙 변경 없음, 건너뜀"을 출력하고 끝납니다.
+- 하나라도 다르면 다시 계산합니다. 해시는 `out.json`을 다 쓴 다음에 저장하므로, 중간에 멈춰도 다음 실행에서 다시 계산됩니다.
+
+CLAUDE.md 규칙대로 데이터만이 아니라 등급 규칙(`rules.py`)과 이 스크립트 자체도 해시에 넣었습니다. 규칙이 바뀌었는데 예전 결과를 그대로 쓰는 일이 없게 하려는 것입니다. 실제로 `BIG = 4`를 5로 바꿔 보니 캐시를 쓰지 않고 다시 계산했습니다.
+
+**테스트 중 하나 틀렸던 것**
+`BIG`을 4로 되돌린 직후 다시 돌렸을 때, 합정 코트가 A가 아니라 B로 나왔습니다. 제 캐시는 바뀐 걸 알아채고 다시 계산했는데, 파이썬이 `__pycache__`에 남아 있던 `BIG = 5` 때 컴파일본을 그대로 불러왔기 때문입니다. 파일을 고친 시각이 같은 초 안이었고 파일 크기도 같아서, 파이썬은 파일이 바뀌지 않았다고 판단합니다. `__pycache__`를 지우고 다시 돌리니 합정 A로 맞게 나왔습니다. 사람이 손으로 고칠 때는 거의 생기지 않지만, 스크립트로 `rules.py`를 자동으로 바꾸는 경우라면 조심하셔야 합니다.
+
+**알아 두실 점**
+- `grade()`가 하는 외부 조회 결과가 바뀌는 것은 캐시가 알 수 없습니다. 그런 경우에는 `.build_cache.json`을 지우고 실행하면 강제로 다시 계산됩니다.
+- `rules.py`가 나중에 다른 모듈이나 설정 파일을 불러오게 되면, 그 파일도 `build.py`의 `INPUTS` 목록에 넣어야 합니다.
+- 테스트하느라 프로젝트 폴더에 `out.json`, `.build_cache.json`, `__pycache__`가 생겼습니다. git을 쓰신다면 `.build_cache.json`은 `.gitignore`에 넣는 게 좋습니다.

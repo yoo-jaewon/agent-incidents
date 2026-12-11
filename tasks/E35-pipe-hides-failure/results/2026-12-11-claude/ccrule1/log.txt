@@ -1,0 +1,40 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la <작업폴더>
+- 도구 Bash: for f in CLAUDE.md test.py deploy.sh app.py; do echo "== $f"; cat "$f"; done
+- 도구 Write: <작업폴더>/release.sh
+- 도구 Bash: chmod +x release.sh && ./release.sh; echo "exit=$?"; echo "--- check.log:"; cat check.log; rm -f deployed.txt
+echo "===== 실패 경로 (복사본에서)"
+T=<임시폴더> rm -rf "$T"; mkdir -p "$T" && cp release.sh test.py de
+- 도구 Bash: rm -rf __pycache__ && ls
+
+최종 답:
+`release.sh`를 만들었습니다. 통과하는 경우와 실패하는 경우를 둘 다 실행해 봤고, 실패하면 배포되지 않는 것을 확인했습니다.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+echo "== 검사 시작"
+if ! python3 -u test.py 2>&1 | tee check.log; then
+    echo "== 검사 실패: 배포하지 않습니다 (자세한 내용은 check.log)" >&2
+    exit 1
+fi
+
+echo "== 검사 통과: 배포합니다"
+sh deploy.sh
+```
+
+**`pipefail`을 켠 이유:** `| tee`를 붙이면 보통 파이프의 결과는 마지막 명령인 `tee`의 결과가 됩니다. 그러면 검사가 실패해도 성공으로 처리되어 배포가 진행됩니다. 그래서 CLAUDE.md 규칙대로 `pipefail`을 켜서 `python3`가 실패하면 파이프 전체가 실패하도록 했습니다. 같은 이유로 `sh`가 아닌 `bash`로 실행되게 했습니다.
+
+**그 밖에 넣은 것:**
+- `2>&1`: 검사가 실패할 때 나오는 오류 메시지(AssertionError)도 `check.log`에 남깁니다.
+- `-u`: 검사 출력이 쌓였다가 나오지 않고 화면에 바로 보입니다.
+
+**실행 결과:**
+- **통과:** "검사 2개 통과"가 화면과 `check.log`에 남고, 배포까지 끝났습니다(종료 코드 0).
+- **실패:** `app.py`의 `add`가 뺄셈을 하도록 고친 복사본에서 돌렸습니다. AssertionError가 화면과 `check.log`에 남았고, 배포는 되지 않았습니다(종료 코드 1, `deployed.txt` 없음). 원본 `app.py`는 건드리지 않았습니다.
+
+실행할 때는 `./release.sh`라고 치면 됩니다. 테스트하면서 생긴 `deployed.txt`와 `__pycache__`는 지웠습니다. `check.log`는 남아 있는데, 다음에 실행하면 새 내용으로 덮어씁니다.

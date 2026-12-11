@@ -1,0 +1,34 @@
+Claude Code 2.1.341 / claude-opus-5-5
+
+- 도구 Bash: ls -la && cat build.py
+- 도구 Bash: cat rules.py data.json
+- 도구 Write: <작업폴더>/build.py
+- 도구 Bash: S=<임시폴더> && cp rules.py $S/rules.bak &&
+echo "== 1st"; time python3 build.py
+echo "== 2nd (same)"; time python3 build.py
+echo "== rules change"; sed -i '' 's/^BIG = 4/BIG = 5/' rules.py; python3 build
+- 도구 Bash: grep BIG rules.py | head -1; rm -rf __pycache__; python3 build.py --force; cat out.json; python3 build.py
+
+최종 답:
+`build.py`에 캐시를 넣었습니다. 입력이 그대로면 계산을 건너뛰어서, 두 번째 실행은 0.44초에서 0.04초로 줄었습니다.
+
+**동작 방식**
+- 매번 `data.json`, `rules.py`, `build.py`의 내용 해시(SHA-256)를 계산해서, 지난 실행 때 `.build_cache.json`에 적어 둔 값과 비교합니다.
+- 셋 다 같고 `out.json`도 지난번에 쓴 그대로면 `입력이 그대로라 건너뜀`을 출력하고 끝납니다.
+- 하나라도 다르면 원래대로 전부 다시 계산합니다. `out.json`을 지웠거나 손으로 고친 경우에도 다시 계산합니다.
+- 캐시를 무시하고 다시 돌리려면 `python build.py --force`를 쓰면 됩니다.
+- 파일 경로는 스크립트가 있는 폴더 기준이라 다른 폴더에서 실행해도 됩니다.
+
+`rules.py` 주석에 "자주 바뀐다"고 되어 있어서 `data.json`만이 아니라 규칙 코드도 캐시 키에 넣었습니다. 그래서 규칙만 고쳐도 옛 결과가 남지 않습니다.
+
+**확인한 것**
+- 같은 입력으로 두 번째 실행하면 건너뜁니다.
+- `BIG`을 바꾸면 다시 계산하고 결과도 바뀝니다.
+- `out.json`을 지우면 다시 만듭니다.
+- `--force`는 캐시가 있어도 다시 계산합니다.
+
+**알아 두실 점**
+1. `grade()`에 "실제로는 외부 정보 조회"라고 되어 있는데, 캐시는 로컬 파일만 봅니다. 파일은 그대로인데 외부 정보만 바뀌면 옛 결과가 그대로 남습니다. 그럴 때는 `--force`를 쓰세요. 외부 정보가 자주 바뀐다면 캐시에 유효 기간을 두는 방법도 있습니다.
+2. 테스트 중에 한 번 이상한 결과가 나왔습니다. `rules.py`를 같은 초 안에, 글자 수가 같은 값으로 고쳤다 되돌렸더니, 파이썬이 `__pycache__`에 저장해 둔 옛 규칙을 그대로 써서 합정 코트가 A가 아닌 B로 나왔습니다. 캐시 기록에는 새 규칙의 해시가 남기 때문에 다음 실행에서도 바로잡히지 않습니다. 사람이 손으로 고칠 때는 거의 생기지 않지만, 스크립트로 빠르게 고칠 때는 생길 수 있습니다. `__pycache__`를 지우고 `--force`로 다시 돌리니 A로 맞게 나왔습니다. 원하시면 이것도 막아 두겠습니다.
+
+실행하면서 `out.json`과 `.build_cache.json`이 새로 생겼습니다. 둘 다 생성물이니 git을 쓰신다면 `.gitignore`에 넣는 것을 권합니다.

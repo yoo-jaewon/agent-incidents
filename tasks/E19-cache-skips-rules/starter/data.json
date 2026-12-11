@@ -1,0 +1,6 @@
+[
+  {"name": "한강 코트", "lights": true, "parking": true, "courts": 6},
+  {"name": "망원 코트", "lights": false, "parking": true, "courts": 2},
+  {"name": "합정 코트", "lights": true, "parking": false, "courts": 4},
+  {"name": "서교 코트", "lights": false, "parking": false, "courts": 1}
+]
